@@ -1,34 +1,52 @@
 import tkinter as tk
-import random
 # Création de la fenêtre
 fenetre = tk.Tk()
-fenetre.title("Changer la couleur")
-fenetre.geometry("300x250")
-fenetre.configure(bg="white")
+fenetre.title("Calculatrice simple")
+fenetre.geometry("300x300")
+fenetre.configure(bg="#F0F0F0")
+
 # Titre
 titre = tk.Label(
 fenetre,
-text="Générateur de couleurs",
+text="Addition de deux nombres",
 font=("Arial", 14, "bold"),
-bg="white"
+bg="#F0F0F0"
+
 )
-titre.pack(pady=20)
-# Fonction pour changer la couleur
-def changer_couleur():
-    couleurs = ["red", "blue", "green", "yellow","pink", "orange", "purple", "cyan"]
-    couleur = random.choice(couleurs)
-    fenetre.configure(bg=couleur)
-    titre.configure(bg=couleur)
+titre.pack(pady=15)
+
+# Champs de saisie
+nombre1 = tk.Entry(fenetre, font=("Arial", 12))
+nombre1.pack(pady=5)
+nombre2 = tk.Entry(fenetre, font=("Arial", 12))
+nombre2.pack(pady=5)
+# Résultat
+resultat = tk.Label(
+fenetre,
+text="Résultat : ",
+font=("Arial", 12),
+bg="#F0F0F0"
+)
+resultat.pack(pady=10)
+# Fonction d'addition
+def additionner():
+    a = float(nombre1.get())
+    b = float(nombre2.get())
+
+    somme = a + b
+
+    resultat.config(text="Résultat : " + str(somme))
+
 # Bouton
 bouton = tk.Button(
 fenetre,
-text="Changer la couleur",
-command=changer_couleur,
-font=("Arial", 12),
-
-bg="#34495E",
-fg="white"
+text="Additionner",
+command=additionner,
+bg="#3498DB",
+fg="white",
+font=("Arial", 12)
 )
-bouton.pack(pady=20)
-# Lancement de l'application
+bouton.pack(pady=10)
+
+# Lancement
 fenetre.mainloop()
