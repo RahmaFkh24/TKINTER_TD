@@ -1,58 +1,65 @@
 import tkinter as tk
-from tkinter import messagebox
-from PIL import Image, ImageTk
+from tkinter import filedialog, messagebox
 
 # Création de la fenêtre principale
 fenetre = tk.Tk()
-fenetre.title("Application Tkinter")
-fenetre.geometry("700x500")
-fenetre.configure(bg="#EAF2F8")
-# Fonction pour afficher l'image
-def afficher_image():
-    try:
-        # Chargement de l'image PNG
-        image = Image.open("image.png")
-        # Redimensionnement de l'image
-        image = image.resize((400, 300))
-        # Conversion pour Tkinter
-        image_tk = ImageTk.PhotoImage(image)
-        # Affichage dans le Label
-        label_image.config(image=image_tk, text="")
-        label_image.image = image_tk
-    except FileNotFoundError:
-        messagebox.showerror(
-        "Erreur",
-        "Le fichier image.png est introuvable !"
-        )
 
+fenetre.title("Application d'importation vidéo")
+fenetre.geometry("700x400")
+fenetre.configure(bg="#EAF2F8")
+# Variable pour stocker le chemin de la vidéo
+chemin_video = ""
+# Fonction d'importation vidéo
+def importer_video():
+    global chemin_video
+    chemin_video = filedialog.askopenfilename(
+        title="Sélectionner une vidéo",
+        filetypes=[
+            ("Fichiers vidéo", "*.mp4 *.avi *.mov *.mkv"),
+            ("Tous les fichiers", "*.*")
+        ]
+    )
+    if chemin_video:
+        label_video.config(
+            text="Vidéo sélectionnée :\n" + chemin_video,
+            fg="green"
+        )
+    else:
+        label_video.config(
+            text="Aucune vidéo sélectionnée",
+            fg="red"
+        )
 # Titre
 titre = tk.Label(
 fenetre,
-
-text="Mon application Tkinter",
+text="Importation d'une vidéo",
 font=("Arial", 20, "bold"),
 bg="#EAF2F8",
 fg="#154360"
 )
-titre.pack(pady=20)
-
-# Bouton
+titre.pack(pady=30)
+# Bouton d'importation
 bouton = tk.Button(
+
 fenetre,
-text="Afficher l'image",
-command=afficher_image,
+text="Importer une vidéo",
+command=importer_video,
 font=("Arial", 14, "bold"),
 bg="#2980B9",
 fg="white",
 padx=20,
 pady=10
 )
-bouton.pack(pady=15)
-# Zone d'affichage de l'image
-label_image = tk.Label(
+bouton.pack(pady=20)
+# Zone d'affichage du chemin
+label_video = tk.Label(
 fenetre,
-bg="#EAF2F8"
+text="Aucune vidéo sélectionnée",
+font=("Arial", 11),
+bg="#EAF2F8",
+fg="red",
+wraplength=600
 )
-label_image.pack(pady=10)
+label_video.pack(pady=20)
 # Lancement de l'application
 fenetre.mainloop()
