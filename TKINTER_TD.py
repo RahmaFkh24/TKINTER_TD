@@ -1,178 +1,189 @@
 
 import tkinter as tk
 from tkinter import messagebox
-import smtplib
-from email.message import EmailMessage
+import cv2
+from PIL import Image, ImageTk
 
-# Fonction d'envoi du mail
-def envoyer_mail():
-    expediteur = entry_expediteur.get().strip()
-    mot_de_passe = entry_mdp.get()
-    destinataire = entry_destinataire.get().strip()
-    sujet = entry_sujet.get().strip()
-    contenu = zone_message.get("1.0", tk.END).strip()
+camera = None
+camera_active = False
 
-    # Vérification des champs
-    if not expediteur or not mot_de_passe or not destinataire or not sujet or not contenu:
-        messagebox.showwarning(
-            "Attention",
-            "Veuillez remplir tous les champs."
+# Activer la caméra
+def activer_camera():
+    global camera, camera_active
+
+    if camera_active:
+        return
+
+    # Essayer d'ouvrir la caméra principale
+    camera = cv2.VideoCapture(0, cv2.CAP_DSHOW)
+
+    # Si cela échoue, essayer la méthode standard
+    if not camera.isOpened():
+        camera.release()
+        camera = cv2.VideoCapture(0)
+
+    if not camera.isOpened():
+        camera.release()
+        camera = None
+
+        messagebox.showerror(
+            "Erreur",
+            "Impossible d'ouvrir la caméra.\n"
+            "Vérifiez les paramètres de Windows."
         )
         return
 
-    try:
-        # Création du message
-        msg = EmailMessage()
-        msg["From"] = expediteur
-        msg["To"] = destinataire
-        msg["Subject"] = sujet
-        msg.set_content(contenu)
+    camera_active = True
+    bouton_activer.config(state="disabled")
+    bouton_arreter.config(state="normal")
 
-        # Connexion au serveur Gmail
-        serveur = smtplib.SMTP("smtp.gmail.com", 587)
-        serveur.starttls()
-        serveur.login(expediteur, mot_de_passe)
+    afficher_image()
 
-        # Envoi du message
-        serveur.send_message(msg)
-        serveur.quit()
 
-        messagebox.showinfo(
-            "Succès",
-            "Votre e-mail a été envoyé avec succès !"
-        )
+# Afficher la caméra
+def afficher_image():
+    global camera, camera_active
 
-        # Effacer les champs après l'envoi
-        entry_destinataire.delete(0, tk.END)
-        entry_sujet.delete(0, tk.END)
-        zone_message.delete("1.0", tk.END)
+    if not camera_active or camera is None:
+        return
 
-    except Exception as erreur:
+    ret, image = camera.read()
+
+    if not ret:
+        arreter_camera()
+
         messagebox.showerror(
-            "Erreur d'envoi",
-            f"Impossible d'envoyer le mail :\n{erreur}"
+            "Erreur",
+            "La caméra est ouverte, mais aucune image n'est reçue."
         )
+        return
+
+    # Conversion BGR vers RGB
+    image = cv2.cvtColor(
+        image,
+        cv2.COLOR_BGR2RGB
+    )
+
+    # Image réduite
+    image = cv2.resize(
+        image,
+        (400, 225)
+    )
+
+    # Conversion pour Tkinter
+    image_pil = Image.fromarray(image)
+    image_tk = ImageTk.PhotoImage(image_pil)
+
+    # Afficher l'image
+    label_camera.config(image=image_tk)
+    label_camera.image = image_tk
+
+    # Actualiser la caméra
+    fenetre.after(30, afficher_image)
 
 
-# Fonction pour effacer les champs
-def effacer():
-    entry_destinataire.delete(0, tk.END)
-    entry_sujet.delete(0, tk.END)
-    zone_message.delete("1.0", tk.END)
+# Arrêter la caméra
+def arreter_camera():
+    global camera, camera_active
+
+    camera_active = False
+
+    if camera is not None:
+        camera.release()
+        camera = None
+
+    label_camera.config(image="")
+    label_camera.image = None
+
+    bouton_activer.config(state="normal")
+    bouton_arreter.config(state="disabled")
 
 
-# Création de la fenêtre principale
+# Fermer l'application
+def fermer_application():
+    arreter_camera()
+    fenetre.destroy()
+
+
+# Création de la fenêtre
 fenetre = tk.Tk()
-fenetre.title("Application d'envoi d'e-mails")
-fenetre.geometry("650x650")
-fenetre.configure(bg="#EAF2F8")
+fenetre.title("Webcam du PC")
+
+# Interface compacte
+fenetre.geometry("500x380")
 fenetre.resizable(False, False)
+
+# Nouvelle couleur de fond
+fenetre.configure(bg="#F1F0FA")
 
 # Titre
 titre = tk.Label(
     fenetre,
-    text="APPLICATION D'ENVOI D'E-MAILS",
-    font=("Arial", 18, "bold"),
-    bg="#EAF2F8",
-    fg="#154360"
+    text="CAMERA DU PC",
+    font=("Arial", 15, "bold"),
+    bg="#F1F0FA",
+    fg="#5B21B6"
 )
-titre.pack(pady=20)
+titre.pack(pady=6)
 
-# Cadre principal
-cadre = tk.Frame(fenetre, bg="white", padx=25, pady=20)
-cadre.pack(padx=25, fill="both", expand=True)
-
-# Adresse de l'expéditeur
-tk.Label(
-    cadre,
-    text="Votre adresse Gmail :",
-    font=("Arial", 11, "bold"),
-    bg="white"
-).pack(anchor="w")
-
-entry_expediteur = tk.Entry(cadre, font=("Arial", 11), width=55)
-entry_expediteur.pack(pady=7)
-
-# Mot de passe
-tk.Label(
-    cadre,
-    text="Mot de passe d'application Gmail :",
-    font=("Arial", 11, "bold"),
-    bg="white"
-).pack(anchor="w")
-
-entry_mdp = tk.Entry(
-    cadre,
-    font=("Arial", 11),
-    width=55,
-    show="*"
+# Zone caméra
+label_camera = tk.Label(
+    fenetre,
+    bg="#1E293B"
 )
-entry_mdp.pack(pady=7)
+label_camera.pack(pady=5)
 
-# Destinataire
-tk.Label(
-    cadre,
-    text="Adresse du destinataire :",
-    font=("Arial", 11, "bold"),
-    bg="white"
-).pack(anchor="w")
-
-entry_destinataire = tk.Entry(cadre, font=("Arial", 11), width=55)
-entry_destinataire.pack(pady=7)
-
-# Sujet
-tk.Label(
-    cadre,
-    text="Objet du message :",
-    font=("Arial", 11, "bold"),
-    bg="white"
-).pack(anchor="w")
-
-entry_sujet = tk.Entry(cadre, font=("Arial", 11), width=55)
-entry_sujet.pack(pady=7)
-
-# Contenu du message
-tk.Label(
-    cadre,
-    text="Votre message :",
-    font=("Arial", 11, "bold"),
-    bg="white"
-).pack(anchor="w")
-
-zone_message = tk.Text(
-    cadre,
-    font=("Arial", 11),
-    width=55,
-    height=10,
-    wrap="word"
+# Cadre des boutons
+cadre_boutons = tk.Frame(
+    fenetre,
+    bg="#F1F0FA"
 )
-zone_message.pack(pady=10)
+cadre_boutons.pack(pady=8)
 
-# Boutons
-cadre_boutons = tk.Frame(cadre, bg="white")
-cadre_boutons.pack(pady=15)
-
-bouton_envoyer = tk.Button(
+# Bouton Activer
+bouton_activer = tk.Button(
     cadre_boutons,
-    text="ENVOYER",
-    font=("Arial", 11, "bold"),
-    bg="#2471A3",
+    text="▶ ACTIVER",
+    font=("Arial", 9, "bold"),
+    bg="#6366F1",
     fg="white",
+    activebackground="#4F46E5",
+    activeforeground="white",
     width=15,
-    command=envoyer_mail
+    command=activer_camera,
+    relief="flat",
+    cursor="hand2"
 )
-bouton_envoyer.pack(side="left", padx=10)
+bouton_activer.pack(
+    side="left",
+    padx=6
+)
 
-bouton_effacer = tk.Button(
+# Bouton Arrêter
+bouton_arreter = tk.Button(
     cadre_boutons,
-    text="EFFACER",
-    font=("Arial", 11, "bold"),
-    bg="#CB4335",
+    text="■ ARRETER",
+    font=("Arial", 9, "bold"),
+    bg="#F97316",
     fg="white",
+    activebackground="#EA580C",
+    activeforeground="white",
     width=15,
-    command=effacer
+    state="disabled",
+    command=arreter_camera,
+    relief="flat",
+    cursor="hand2"
 )
-bouton_effacer.pack(side="left", padx=10)
+bouton_arreter.pack(
+    side="left",
+    padx=6
+)
 
-# Lancement de l'application
+# Fermer application
+fenetre.protocol(
+    "WM_DELETE_WINDOW",
+    fermer_application
+)
+
+# Lancer l'application
 fenetre.mainloop()
